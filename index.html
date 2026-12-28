@@ -33,9 +33,14 @@ main{padding:12px 12px 100px;max-width:640px;margin:0 auto}
 .monthbar{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
 .monthbar .m{flex:1;text-align:center;font-weight:600;font-size:17px}
 .iconbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;width:40px;height:38px;font-size:18px}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+@media (hover:hover) and (pointer:fine), (min-width:520px){
+  .chips{flex-wrap:wrap;overflow-x:visible;padding-bottom:2px}
+}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px;color:var(--sub)}
-.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.chip:hover{border-color:var(--pri);color:var(--pri)}
+.chip.on,.chip.on:hover{background:var(--pri);border-color:var(--pri);color:#fff}
 .total{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline}
 .total b{font-size:24px}
 .total small{color:var(--sub)}
@@ -387,7 +392,7 @@ function computeContribution(fundEntries, settlements, members, groupWeights) {
 /* ═══════ 結算核心結束 ═══════ */
 
 
-const BUILD = '2026-12-28 e（收據可多張）';
+const BUILD = '2026-12-28 f（電腦版類別完整顯示）';
 const DEMO = !CONFIG.LIFF_ID || !CONFIG.GAS_URL;
 const S = { me:null, members:[], books:[], records:[], fund:[], settlements:[], recon:[], summary:{},
   categories:[], beneficiaries:[], fundSources:FUND_SOURCES,
@@ -1065,6 +1070,15 @@ function bindTab(){
   m.querySelectorAll('[data-mem]').forEach(b=>b.onclick=()=>memberAct(b.dataset.mem, b.dataset.uid));
   m.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>undoSettle(b.dataset.undo));
   m.querySelectorAll('[data-grp]').forEach(b=>b.onclick=()=>openGroupForm(b.dataset.grp));
+  m.querySelectorAll('.chips').forEach(el=>{
+    el.addEventListener('wheel', e=>{ if(el.scrollWidth>el.clientWidth && Math.abs(e.deltaY)>Math.abs(e.deltaX)){ e.preventDefault(); el.scrollLeft+=e.deltaY; } }, {passive:false});
+    let down=false, sx=0, sl=0, moved=false;
+    el.addEventListener('mousedown', e=>{ if(el.scrollWidth<=el.clientWidth) return; down=true; moved=false; sx=e.pageX; sl=el.scrollLeft; });
+    el.addEventListener('mousemove', e=>{ if(!down) return; const dx=e.pageX-sx; if(Math.abs(dx)>4){ moved=true; el.scrollLeft=sl-dx; } });
+    const stop=()=>{ down=false; setTimeout(()=>{ moved=false; }, 0); };
+    el.addEventListener('mouseup', stop); el.addEventListener('mouseleave', stop);
+    el.addEventListener('click', e=>{ if(moved){ e.preventDefault(); e.stopPropagation(); } }, true);
+  });
   const co=$('#cutoff'); if(co) co.onchange=()=>{ S.cutoff=co.value||today(); S.preview=null; render(); };
 }
 async function act(a){
